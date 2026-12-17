@@ -1,73 +1,66 @@
 // this runs on server and client so that when client selects a map,
-// server response with texture name
+// server response with texture name.
+// Only relevant to its owning player (one channel per client, not one per player).
 class WSMapClient extends Actor;
 
-var bool foundMenu, foundListBox;
 var string CurrentMapTexture, CurrentVoteMapTexture;
-var MutWSVoting MutatorOwner;
+var MutWSVoting MutatorOwner; // set by MutWSVoting when spawned (server only)
 
 replication
 {
     reliable if(Role == ROLE_Authority)
-        CurrentMapTexture, CurrentVoteMapTexture;
+        ClientSetTexture;
 
     reliable if(Role < ROLE_Authority)
         ServerSelectMap, ServerVoteMap;
 }
 
-simulated function PostBeginPlay()
+function string FindMapTexture(string mapName)
 {
-    super.PostBeginPlay();
+    local WSVotingConfig Config;
+    local int i;
 
     if(MutatorOwner == None)
-        foreach DynamicActors(class'MutWSVoting', MutatorOwner)
-            break;
+        return "";
+
+    Config = MutatorOwner.Config;
+    if(Config == None)
+        return "";
+
+    // backwards so the last matching entry wins (same as the old forward scan), but stop at the first hit
+    for(i=Config.Maps.Length-1;i>=0;i--)
+        if(Config.Maps[i].MapName ~= mapName)
+            return Config.Maps[i].Texture;
+
+    return Config.DefaultTexturePackage$"."$mapName;
 }
 
 function ServerSelectMap(int index, string mapName)
 {
-    local WSVotingConfig Config;
-    local int i;
-    if(MutatorOwner != none)
-    {
-        Config = MutatorOwner.Config;
-    }
+    local string Tex;
 
-    if(Config == None)
-        return;
+    Tex = FindMapTexture(mapName);
+    if(Tex != "")
+        ClientSetTexture(Tex, false); // runs locally for a listen-server host
 
-    CurrentMapTexture = "";
-    for(i=0;i<Config.Maps.Length;i++)
-    {
-        if(Config.Maps[i].MapName ~= mapName)
-            CurrentMapTexture = Config.Maps[i].Texture;
-    }
-
-    if(CurrentMapTexture == "")
-        CurrentMapTexture = Config.DefaultTexturePackage$"."$mapName;
 }
 
 function ServerVoteMap(int index, string mapName)
 {
-    local WSVotingConfig Config;
-    local int i;
-    if(MutatorOwner != none)
-    {
-        Config = MutatorOwner.Config;
-    }
+    local string Tex;
 
-    if(Config == None)
-        return;
+    Tex = FindMapTexture(mapName);
+    if(Tex != "")
+        ClientSetTexture(Tex, true);
 
-    CurrentVoteMapTexture = "";
-    for(i=0;i<Config.Maps.Length;i++)
-    {
-        if(Config.Maps[i].MapName ~= mapName)
-            CurrentVoteMapTexture = Config.Maps[i].Texture;
-    }
+}
 
-    if(CurrentVoteMapTexture == "")
-        CurrentVoteMapTexture = Config.DefaultTexturePackage$"."$mapName;
+simulated function ClientSetTexture(string Tex, bool bVote)
+{
+    if(bVote)
+        CurrentVoteMapTexture = Tex;
+    else
+        CurrentMapTexture = Tex;
 }
 
 defaultproperties
@@ -76,5 +69,7 @@ defaultproperties
     DrawType=DT_None
     RemoteRole=ROLE_SimulatedProxy
     bUpdateSimulatedPosition=false
-    bAlwaysRelevant=true
+    bAlwaysRelevant=false
+    bOnlyRelevantToOwner=true
+    NetUpdateFrequency=1
 }

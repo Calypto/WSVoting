@@ -19,18 +19,38 @@ function PostBeginPlay()
 
 function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
 {
-    local PlayerController PC;
+    local WSMapClient MC;
 
     if(bEnabled)
     {
-        PC = PlayerController(Other);
-        if(PC != None)
+        if(PlayerController(Other) != None)
         {
-            spawn(class'WSMapClient', PC);
+            MC = spawn(class'WSMapClient', Other);
+            if(MC != None)
+                MC.MutatorOwner = self;
+        }
+        else if(VotingReplicationInfoBase(Other) != None)
+        {
+            // Stock VRI sets bOnlyRelevantToOwner but inherits bAlwaysRelevant=True from
+            // ReplicationInfo, which overrides it, so every player's VRI went to every client.
+            Other.bAlwaysRelevant = false;
         }
     }
 
     return true;
+}
+
+function NotifyLogout(Controller Exiting)
+{
+    local WSMapClient MC;
+
+    // WSMapClients aren't destroyed with their owner; remove the leaver's and any orphans.
+    if(PlayerController(Exiting) != None)
+        foreach DynamicActors(class'WSMapClient', MC)
+            if(MC.Owner == Exiting || MC.Owner == None || MC.Owner.bDeleteMe)
+                MC.Destroy();
+
+    super.NotifyLogout(Exiting);
 }
 
 simulated function Tick(float DeltaTime)
