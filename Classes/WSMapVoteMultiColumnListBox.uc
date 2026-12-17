@@ -21,6 +21,18 @@ function LoadList(VotingReplicationInfo LoadVRI)
 	ChangeGameType(g);
 }
 
+// Stock InitBaseList returns early when handed the current List, which is always the case for the
+// call from InitComponent, so MyList stays None until LoadList swaps in a real list. If the page opens
+// before the map list has replicated, LoadList never runs and every frame logs
+// "PreDraw() has invalid components" plus Accessed None 'MyList' in AlignBK.
+function InitBaseList(GUIListBase LocalList)
+{
+	super.InitBaseList(LocalList);
+
+	if (MyList == None && LocalList != None && LocalList == List)
+		super(GUIListBoxBase).InitBaseList(LocalList);
+}
+
 defaultproperties
 {
 }
