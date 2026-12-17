@@ -18,7 +18,7 @@ defaultproperties
          bScaleToParent=True
          OnRightClick=WSMapListBox.InternalOnRightClick
      End Object
-     lb_MapListBox=WSMapVoteMultiColumnListBox'WSVoting.WSMapVotingPage.WSMapListBox'
+     lb_MapListBox=WSMapListBox
 
      Begin Object Class=MapVoteCountMultiColumnListBox Name=WSMapVoteListBox
          HeaderColumnPerc(0)=0.200000
@@ -35,7 +35,7 @@ defaultproperties
          bScaleToParent=True
          OnRightClick=WSMapVoteListBox.InternalOnRightClick
      End Object
-     lb_VoteCountListBox=MapVoteCountMultiColumnListBox'WSVoting.WSMapVotingPage.WSMapVoteListBox'
+     lb_VoteCountListBox=WSMapVoteListBox
 
      OnOpen=InternalOnOpen
 }
