@@ -98,8 +98,8 @@ static event string GetDescriptionText(string PropName)
 defaultproperties
 {
     bAddToServerPackages=true
-    FriendlyName="WS Voting V7"
-    Description="WS Voting V7"
+    FriendlyName="WS Voting V8"
+    Description="WS Voting V8"
     RemoteRole=ROLE_SimulatedProxy
     bAlwaysRelevant=true
     bEnabled=true
